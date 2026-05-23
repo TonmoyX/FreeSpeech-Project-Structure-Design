@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DualSphere — Production Social Platform Design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #16161f;
+    --surface3: #1c1c28;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8e8f0;
+    --muted: #8888a8;
+    --accent: #6c63ff;
+    --accent2: #a78bfa;
+    --green: #22d3a0;
+    --red: #f87171;
+    --amber: #fbbf24;
+    --cyan: #22d3ee;
+    --pink: #f472b6;
+    --identity: #6c63ff;
+    --anon: #22d3a0;
+    --code-bg: #0d0d14;
+    --radius: 10px;
+    --radius-lg: 16px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: linear-gradient(135deg, #0a0a0f 0%, #0e0e1a 50%, #0a0a0f 100%);
+    border-bottom: 1px solid var(--border2);
+    padding: 48px 0 40px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -80px; left: 50%; transform: translateX(-50%);
+    width: 600px; height: 300px;
+    background: radial-gradient(ellipse, rgba(108,99,255,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .header-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(108,99,255,0.12); border: 1px solid rgba(108,99,255,0.3);
+    color: var(--accent2); font-size: 11px; font-family: 'JetBrains Mono', monospace;
+    padding: 4px 12px; border-radius: 20px; margin-bottom: 20px; letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(32px, 5vw, 58px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #fff 30%, var(--accent2) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    margin-bottom: 12px;
+  }
+  .header-sub {
+    color: var(--muted); font-size: 15px; max-width: 560px; margin: 0 auto 28px;
+  }
+  .header-tags {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+  }
+  .tag {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--muted); font-size: 12px; font-family: 'JetBrains Mono', monospace;
+    padding: 4px 10px; border-radius: 6px;
+  }
+  .tag.active { color: var(--accent2); border-color: rgba(108,99,255,0.3); background: rgba(108,99,255,0.08); }
+
+  /* ── NAV ── */
+  .nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,10,15,0.95); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    overflow-x: auto;
+  }
+  .nav-inner {
+    display: flex; gap: 0; max-width: 1100px; margin: 0 auto;
+  }
+  .nav-btn {
+    background: none; border: none; color: var(--muted);
+    font-family: 'DM Sans', sans-serif; font-size: 13px;
+    padding: 14px 16px; cursor: pointer; white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    transition: color .2s, border-color .2s;
+  }
+  .nav-btn:hover { color: var(--text); }
+  .nav-btn.active { color: var(--accent2); border-bottom-color: var(--accent2); }
+
+  /* ── LAYOUT ── */
+  .container { max-width: 1100px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 24px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--muted); margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title span.dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent); display: inline-block;
+  }
+
+  /* ── GRID ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  @media (max-width: 768px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  /* ── CODE BLOCKS ── */
+  pre {
+    background: var(--code-bg); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    line-height: 1.7; overflow-x: auto; margin-bottom: 16px;
+    color: #c9d1d9;
+  }
+  .kw { color: #ff7b72; }
+  .str { color: #a5d6ff; }
+  .fn { color: #d2a8ff; }
+  .cm { color: #6e7681; font-style: italic; }
+  .num { color: #ffa657; }
+  .prop { color: #79c0ff; }
+
+  /* ── SECTION HEADINGS ── */
+  .section-title {
+    font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 700;
+    letter-spacing: -0.02em; margin-bottom: 6px;
+  }
+  .section-desc { color: var(--muted); font-size: 14px; margin-bottom: 32px; max-width: 600px; }
+
+  /* ── BADGES ── */
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 500;
+  }
+  .badge-get { background: rgba(34,211,160,0.1); color: var(--green); }
+  .badge-post { background: rgba(251,191,36,0.1); color: var(--amber); }
+  .badge-put { background: rgba(34,211,238,0.1); color: var(--cyan); }
+  .badge-del { background: rgba(248,113,113,0.1); color: var(--red); }
+  .badge-patch { background: rgba(167,139,250,0.1); color: var(--accent2); }
+  .badge-identity { background: rgba(108,99,255,0.1); color: var(--identity); border: 1px solid rgba(108,99,255,0.2); }
+  .badge-anon { background: rgba(34,211,160,0.1); color: var(--anon); border: 1px solid rgba(34,211,160,0.2); }
+  .badge-secure { background: rgba(248,113,113,0.1); color: var(--red); }
+  .badge-admin { background: rgba(251,191,36,0.1); color: var(--amber); }
+
+  /* ── API ROUTE LIST ── */
+  .route-list { list-style: none; }
+  .route-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 10px 14px; border-radius: 8px;
+    border-bottom: 1px solid var(--border);
+    transition: background .15s;
+  }
+  .route-item:last-child { border-bottom: none; }
+  .route-item:hover { background: var(--surface2); }
+  .route-path {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text);
+    flex: 1; word-break: break-all;
+  }
+  .route-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* ── SCHEMA FIELD ── */
+  .schema-field {
+    display: flex; align-items: baseline; gap: 10px;
+    padding: 6px 0; border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  }
+  .schema-field:last-child { border-bottom: none; }
+  .field-name { color: var(--cyan); min-width: 160px; }
+  .field-type { color: var(--amber); min-width: 80px; }
+  .field-note { color: var(--muted); font-size: 11px; }
+  .field-tag { font-size: 10px; padding: 1px 6px; border-radius: 3px; }
+
+  /* ── FLOW DIAGRAM ── */
+  .flow {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 0;
+    margin: 16px 0;
+  }
+  .flow-box {
+    background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: 8px; padding: 10px 14px; font-size: 12px;
+    text-align: center; min-width: 100px;
+  }
+  .flow-box.highlight { border-color: rgba(108,99,255,0.4); background: rgba(108,99,255,0.08); color: var(--accent2); }
+  .flow-box.secure { border-color: rgba(34,211,160,0.4); background: rgba(34,211,160,0.06); color: var(--green); }
+  .flow-box.danger { border-color: rgba(248,113,113,0.3); background: rgba(248,113,113,0.06); color: var(--red); }
+  .flow-arr { color: var(--muted); padding: 0 6px; font-size: 16px; }
+
+  /* ── FOLDER TREE ── */
+  .tree { font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 2; }
+  .tree-dir { color: var(--accent2); font-weight: 600; }
+  .tree-file { color: var(--muted); }
+  .tree-file.important { color: var(--text); }
+  .tree-file.secure { color: var(--green); }
+  .tree-comment { color: #444466; }
+  .indent1 { padding-left: 20px; }
+  .indent2 { padding-left: 40px; }
+  .indent3 { padding-left: 60px; }
+
+  /* ── BUILD STEPS ── */
+  .step {
+    display: flex; gap: 16px; margin-bottom: 20px;
+    padding: 20px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius-lg);
+  }
+  .step-num {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px;
+  }
+  .step-body h3 { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+  .step-body p { color: var(--muted); font-size: 13px; }
+  .step-body ul { color: var(--muted); font-size: 13px; padding-left: 16px; margin-top: 6px; }
+
+  /* ── SECURITY THREAT ── */
+  .threat {
+    background: var(--surface); border-left: 3px solid var(--red);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 14px 16px; margin-bottom: 12px;
+  }
+  .threat h4 { font-size: 13px; font-weight: 600; color: var(--red); margin-bottom: 4px; }
+  .threat p { font-size: 12px; color: var(--muted); }
+  .mitigation {
+    background: var(--surface); border-left: 3px solid var(--green);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 14px 16px; margin-bottom: 12px;
+  }
+  .mitigation h4 { font-size: 13px; font-weight: 600; color: var(--green); margin-bottom: 4px; }
+  .mitigation p { font-size: 12px; color: var(--muted); }
+
+  /* ── DUAL MODE EXPLAINER ── */
+  .mode-card {
+    border-radius: var(--radius-lg); padding: 24px;
+    position: relative; overflow: hidden;
+  }
+  .mode-card.identity {
+    background: linear-gradient(135deg, rgba(108,99,255,0.08) 0%, rgba(108,99,255,0.02) 100%);
+    border: 1px solid rgba(108,99,255,0.2);
+  }
+  .mode-card.anon {
+    background: linear-gradient(135deg, rgba(34,211,160,0.08) 0%, rgba(34,211,160,0.02) 100%);
+    border: 1px solid rgba(34,211,160,0.2);
+  }
+  .mode-icon {
+    font-size: 28px; margin-bottom: 12px;
+  }
+  .mode-card h3 {
+    font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; margin-bottom: 8px;
+  }
+  .mode-card.identity h3 { color: var(--accent2); }
+  .mode-card.anon h3 { color: var(--green); }
+  .mode-feature {
+    font-size: 12px; color: var(--muted); margin-top: 4px;
+    display: flex; gap: 6px; align-items: flex-start;
+  }
+  .mode-feature::before { content: '→'; color: var(--muted); flex-shrink: 0; margin-top: 1px; }
+
+  /* ── ARCH BOX ── */
+  .arch-layer {
+    border: 1px solid var(--border); border-radius: var(--radius-lg);
+    margin-bottom: 12px; overflow: hidden;
+  }
+  .arch-layer-header {
+    background: var(--surface2); padding: 10px 16px;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+    display: flex; align-items: center; gap: 8px; color: var(--muted);
+  }
+  .arch-layer-body {
+    padding: 16px; display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .arch-service {
+    background: var(--surface3); border: 1px solid var(--border2);
+    border-radius: 8px; padding: 10px 14px; font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .arch-service.secure { border-color: rgba(34,211,160,0.3); color: var(--green); }
+
+  /* ── PILL NAV ── */
+  .pill-nav { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 24px; }
+  .pill {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--muted); font-size: 12px; padding: 6px 14px;
+    border-radius: 20px; cursor: pointer; transition: all .15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .pill:hover, .pill.active {
+    background: rgba(108,99,255,0.1); border-color: rgba(108,99,255,0.3);
+    color: var(--accent2);
+  }
+
+  /* ── COLLECTION DISPLAY ── */
+  .collection-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .col-btn {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--muted); font-size: 12px; padding: 6px 12px;
+    border-radius: 6px; cursor: pointer; font-family: 'JetBrains Mono', monospace;
+    transition: all .15s;
+  }
+  .col-btn:hover, .col-btn.active {
+    background: rgba(108,99,255,0.1); border-color: rgba(108,99,255,0.3);
+    color: var(--accent2);
+  }
+  .collection-display { display: none; }
+  .collection-display.active { display: block; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 3px; }
+
+  h2.sub { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 600; margin-bottom: 12px; }
+  p.lead { color: var(--muted); font-size: 13px; margin-bottom: 20px; line-height: 1.7; }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-badge">⬡ System Design Document</div>
+  <h1>DualSphere</h1>
+  <p class="header-sub">Production-ready dual-mode social platform — identity + anonymous — built on Next.js, Express, and MongoDB with zero-leakage privacy architecture.</p>
+  <div class="header-tags">
+    <span class="tag active">Next.js (App Router)</span>
+    <span class="tag active">Express.js</span>
+    <span class="tag active">MongoDB</span>
+    <span class="tag active">Better Auth</span>
+    <span class="tag">RBAC</span>
+    <span class="tag">Zero-Leakage Privacy</span>
+    <span class="tag">Audit Logging</span>
+    <span class="tag">Rate Limiting</span>
+  </div>
+</div>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <button class="nav-btn active" onclick="show('overview')">Overview</button>
+    <button class="nav-btn" onclick="show('architecture')">Architecture</button>
+    <button class="nav-btn" onclick="show('database')">Database</button>
+    <button class="nav-btn" onclick="show('api')">API Routes</button>
+    <button class="nav-btn" onclick="show('folders')">Folder Structure</button>
+    <button class="nav-btn" onclick="show('security')">Security</button>
+    <button class="nav-btn" onclick="show('code')">Core Code</button>
+    <button class="nav-btn" onclick="show('buildplan')">Build Plan</button>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════
+     SECTION: OVERVIEW
+══════════════════════════════════════════ -->
+<div class="container">
+<section id="overview" class="section active">
+  <div class="section-title">System Overview</div>
+  <p class="section-desc">A hybrid social platform combining Facebook-style identity profiles with Reddit-style anonymous feeds — with Signal-grade privacy guarantees.</p>
+
+  <div class="grid-2" style="margin-bottom:16px">
+    <div class="mode-card identity">
+      <div class="mode-icon">👤</div>
+      <h3>Identity Mode</h3>
+      <div class="mode-feature">Posts appear on public feed AND user profile timeline</div>
+      <div class="mode-feature">Fully attributable to account — name, avatar visible</div>
+      <div class="mode-feature">Builds persistent public reputation</div>
+      <div class="mode-feature">Visible in profile page, searchable</div>
+    </div>
+    <div class="mode-card anon">
+      <div class="mode-icon">🎭</div>
+      <h3>Anonymous Mode</h3>
+      <div class="mode-feature">Appears in public/anon feed only — NOT on profile</div>
+      <div class="mode-feature">Zero public identity linkage — shown as "Anonymous"</div>
+      <div class="mode-feature">Internal link exists only in encrypted secure store</div>
+      <div class="mode-feature">RBAC-gated access with immutable audit trail</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Data Flow — Post Creation</div>
+    <div style="overflow-x:auto">
+      <div class="flow">
+        <div class="flow-box highlight">User Client</div>
+        <div class="flow-arr">→</div>
+        <div class="flow-box">Auth Middleware</div>
+        <div class="flow-arr">→</div>
+        <div class="flow-box">Post Service</div>
+        <div class="flow-arr">→</div>
+        <div class="flow-box">Mode Router</div>
+        <div class="flow-arr">→</div>
+        <div class="flow-box">posts (public)</div>
+        <div class="flow-arr">+</div>
+        <div class="flow-box secure">identity_links<br><small>(encrypted)</small></div>
+      </div>
+      <div class="flow" style="margin-top:8px">
+        <div class="flow-box highlight" style="opacity:0;pointer-events:none">User Client</div>
+        <div style="flex:1;height:1px;background:var(--border);margin:0 8px"></div>
+        <div class="flow-box danger" style="margin-left:auto">API Response<br><small>NEVER includes user_id for anon</small></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--green)"></span>Privacy Principles</div>
+      <ul style="list-style:none;font-size:13px;color:var(--muted);line-height:2">
+        <li>🔒 Identity mapping encrypted at rest (AES-256-GCM)</li>
+        <li>🔑 Linkage keys HMAC-SHA256 hashed</li>
+        <li>🚫 No anonymous ownership in any public API</li>
+        <li>📋 All internal access immutably audit-logged</li>
+        <li>👥 RBAC: only Moderator+ can access mappings</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--cyan)"></span>Anti-Abuse Systems</div>
+      <ul style="list-style:none;font-size:13px;color:var(--muted);line-height:2">
+        <li>⚡ Rate limiting per user + IP (sliding window)</li>
+        <li>🤖 Bot heuristic scoring (velocity, timing patterns)</li>
+        <li>🔁 Duplicate post detection (MinHash similarity)</li>
+        <li>🚩 Spam classifier (keyword + ML flags)</li>
+        <li>🛡️ Account takeover detection (geo, device)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--amber)"></span>Key Features</div>
+      <ul style="list-style:none;font-size:13px;color:var(--muted);line-height:2">
+        <li>✅ Dual-mode posting (identity / anonymous)</li>
+        <li>✅ Mixed & filtered feed system</li>
+        <li>✅ Likes, comments, threaded replies</li>
+        <li>✅ Report queue + admin dashboard</li>
+        <li>✅ Session-based Better Auth</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     SECTION: ARCHITECTURE
+══════════════════════════════════════════ -->
+<section id="architecture" class="section">
+  <div class="section-title">Backend Architecture</div>
+  <p class="section-desc">Modular Express.js service layer with strict boundary separation between public-facing services and the secure identity layer.</p>
+
+  <div class="arch-layer">
+    <div class="arch-layer-header">
+      <span style="color:var(--cyan)">●</span> Client Layer — Next.js App Router
+    </div>
+    <div class="arch-layer-body">
+      <div class="arch-service">Feed Page (Server Component)</div>
+      <div class="arch-service">Profile Page</div>
+      <div class="arch-service">Post Composer (Client Component)</div>
+      <div class="arch-service">Auth Pages</div>
+      <div class="arch-service">Admin Dashboard</div>
+      <div class="arch-service">API Route Handlers (/api/*)</div>
+    </div>
+  </div>
+
+  <div class="arch-layer">
+    <div class="arch-layer-header">
+      <span style="color:var(--amber)">●</span> API Gateway Layer — Express.js
+    </div>
+    <div class="arch-layer-body">
+      <div class="arch-service">Rate Limiter (Redis)</div>
+      <div class="arch-service">Auth Middleware</div>
+      <div class="arch-service">Request Validator (Zod)</div>
+      <div class="arch-service">CORS Policy</div>
+      <div class="arch-service">Helmet (Secure Headers)</div>
+    </div>
+  </div>
+
+  <div class="arch-layer">
+    <div class="arch-layer-header">
+      <span style="color:var(--accent2)">●</span> Business Logic Layer — Services
+    </div>
+    <div class="arch-layer-body">
+      <div class="arch-service">auth.service.ts</div>
+      <div class="arch-service">user.service.ts</div>
+      <div class="arch-service">post.service.ts</div>
+      <div class="arch-service">feed.service.ts</div>
+      <div class="arch-service">comment.service.ts</div>
+      <div class="arch-service">moderation.service.ts</div>
+      <div class="arch-service secure">identity.service.ts ⬡ SECURE</div>
+      <div class="arch-service secure">audit.service.ts ⬡ IMMUTABLE</div>
+    </div>
+  </div>
+
+  <div class="arch-layer">
+    <div class="arch-layer-header">
+      <span style="color:var(--green)">●</span> Data Layer — MongoDB (Mongoose)
+    </div>
+    <div class="arch-layer-body">
+      <div class="arch-service">users</div>
+      <div class="arch-service">sessions</div>
+      <div class="arch-service">posts</div>
+      <div class="arch-service">comments</div>
+      <div class="arch-service">reports</div>
+      <div class="arch-service secure">anonymous_post_links ⬡ ENCRYPTED</div>
+      <div class="arch-service secure">audit_logs ⬡ APPEND-ONLY</div>
+    </div>
+  </div>
+
+  <div class="arch-layer">
+    <div class="arch-layer-header">
+      <span style="color:var(--pink)">●</span> Infrastructure
+    </div>
+    <div class="arch-layer-body">
+      <div class="arch-service">Redis (rate limiting + session cache)</div>
+      <div class="arch-service">S3-compatible (media uploads)</div>
+      <div class="arch-service">Bull (background jobs)</div>
+      <div class="arch-service">Sentry (error monitoring)</div>
+    </div>
+  </div>
+
+  <hr class="divider">
+  <h2 class="sub">Request Lifecycle — Anonymous Post</h2>
+  <p class="lead">Every anonymous post writes to TWO stores. The public store never contains user identity.</p>
+
+  <div style="overflow-x:auto">
+    <div class="flow" style="flex-wrap:nowrap">
+      <div class="flow-box highlight" style="font-size:11px">POST /api/posts<br>{mode:'anon'}</div>
+      <div class="flow-arr">→</div>
+      <div class="flow-box" style="font-size:11px">Verify Session<br>(Better Auth)</div>
+      <div class="flow-arr">→</div>
+      <div class="flow-box" style="font-size:11px">Validate Body<br>(Zod)</div>
+      <div class="flow-arr">→</div>
+      <div class="flow-box" style="font-size:11px">Rate Check<br>(Redis)</div>
+      <div class="flow-arr">→</div>
+      <div class="flow-box" style="font-size:11px">Post Service<br>createPost()</div>
+    </div>
+    <div class="flow" style="flex-wrap:nowrap; margin-top:8px">
+      <div style="width:210px"></div>
+      <div class="flow-arr" style="transform:rotate(90deg); margin:0 auto">↓</div>
+      <div style="flex:1;display:flex;gap:16px;margin-left:0px">
+        <div style="flex:1">
+          <div class="flow-box" style="font-size:11px;margin-bottom:6px">posts collection<br>{visibility:'anon', author:null}</div>
+          <div style="font-size:11px;color:var(--green)">✓ Public feed readable</div>
+        </div>
+        <div style="flex:1">
+          <div class="flow-box secure" style="font-size:11px;margin-bottom:6px">anonymous_post_links<br>{post_id, enc_user_id, hmac_key}</div>
+          <div style="font-size:11px;color:var(--red)">✗ NEVER in API response</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     SECTION: DATABASE
+══════════════════════════════════════════ -->
+<section id="database" class="section">
+  <div class="section-title">Database Schema</div>
+  <p class="section-desc">MongoDB collections with Mongoose. Sensitive identity mappings are encrypted at the field level before storage.</p>
+
+  <div class="collection-nav">
+    <button class="col-btn active" onclick="showCol('users')">users</button>
+    <button class="col-btn" onclick="showCol('sessions')">sessions</button>
+    <button class="col-btn" onclick="showCol('posts')">posts</button>
+    <button class="col-btn" onclick="showCol('anon_links')">anonymous_post_links ⬡</button>
+    <button class="col-btn" onclick="showCol('comments')">comments</button>
+    <button class="col-btn" onclick="showCol('reports')">reports</button>
+    <button class="col-btn" onclick="showCol('audit')">audit_logs ⬡</button>
+  </div>
+
+  <!-- USERS -->
+  <div id="col-users" class="collection-display active">
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--cyan)"></span>Collection: users</div>
+      <div class="schema-field"><span class="field-name">_id</span><span class="field-type">ObjectId</span><span class="field-note">Primary key</span></div>
+      <div class="schema-field"><span class="field-name">username</span><span class="field-type">String</span><span class="field-note">Unique, indexed, 3-32 chars, alphanumeric</span></div>
+      <div class="schema-field"><span class="field-name">email</span><span class="field-type">String</span><span class="field-note">Unique, indexed, lowercase, hashed for lookup</span></div>
+      <div class="schema-field"><span class="field-name">passwordHash</span><span class="field-type">String</span><span class="field-note">bcrypt, cost factor 12</span></div>
+      <div class="schema-field"><span class="field-name">displayName</span><span class="field-type">String</span><span class="field-note">Max 64 chars</span></div>
+      <div class="schema-field"><span class="field-name">bio</span><span class="field-type">String</span><span class="field-note">Max 300 chars</span></div>
+      <div class="schema-field"><span class="field-name">avatarUrl</span><span class="field-type">String</span><span class="field-note">CDN URL</span></div>
+      <div class="schema-field"><span class="field-name">role</span><span class="field-type">String</span><span class="field-note">enum: ['user','moderator','admin'] — RBAC gating</span></div>
+      <div class="schema-field"><span class="field-name">isVerified</span><span class="field-type">Boolean</span><span class="field-note">Email verified flag</span></div>
+      <div class="schema-field"><span class="field-name">isBanned</span><span class="field-type">Boolean</span><span class="field-note">Soft ban flag</span></div>
+      <div class="schema-field"><span class="field-name">abuseScore</span><span class="field-type">Number</span><span class="field-note">Internal abuse heuristic, NOT in API responses</span></div>
+      <div class="schema-field"><span class="field-name">postCount</span><span class="field-type">Number</span><span class="field-note">Denormalized for performance</span></div>
+      <div class="schema-field"><span class="field-name">createdAt</span><span class="field-type">Date</span><span class="field-note">Auto timestamps</span></div>
+      <div class="schema-field"><span class="field-name">updatedAt</span><span class="field-type">Date</span><span class="field-note">Auto timestamps</span></div>
+    </div>
+    <pre><span class="cm">// Mongoose indexes</span>
+<span class="prop">userSchema</span>.<span class="fn">index</span>({ <span class="prop">username</span>: <span class="num">1</span> }, { unique: <span class="kw">true</span> });
+<span class="prop">userSchema</span>.<span class="fn">index</span>({ <span class="prop">email</span>: <span class="num">1</span> }, { unique: <span class="kw">true</span> });
+<span class="prop">userSchema</span>.<span class="fn">index</span>({ <span class="prop">role</span>: <span class="num">1</span> });
+<span class="prop">userSchema</span>.<span class="fn">index</span>({ <span class="prop">createdAt</span>: <span class="num">-1</span> });
+<span class="cm">// Never expose: passwordHash, abuseScore, email (unless own profile)</span></pre>
+  </div>
+
+  <!-- SESSIONS -->
+  <div id="col-sessions" class="collection-display">
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--amber)"></span>Collection: sessions (managed by Better Auth)</div>
+      <div class="schema-field"><span class="field-name">_id</span><span class="field-type">String</span><span class="field-note">Session token (opaque, random 32 bytes)</span></div>
+      <div class="schema-field"><span class="field-name">userId</span><span class="field-type">ObjectId</span><span class="field-note">Reference to users._id</span></div>
+      <div class="schema-field"><span class="field-name">userAgent</span><span class="field-type">String</span><span class="field-note">For device fingerprinting / takeover detection</span></div>
+      <div class="schema-field"><span class="field-name">ipAddress</span><span class="field-type">String</span><span class="field-note">Hashed for privacy</span></div>
+      <div class="schema-field"><span class="field-name">expiresAt</span><span class="field-type">Date</span><span class="field-note">TTL index for auto-cleanup</span></div>
+      <div class="schema-field"><span class="field-name">createdAt</span><span class="field-type">Date</span><span class="field-note"></span></div>
+    </div>
+    <pre><span class="cm">// TTL index — auto-expire sessions</span>
+<span class="prop">sessionSchema</span>.<span class="fn">index</span>({ <span class="prop">expiresAt</span>: <span class="num">1</span> }, { expireAfterSeconds: <span class="num">0</span> });
+<span class="prop">sessionSchema</span>.<span class="fn">index</span>({ <span class="prop">userId</span>: <span class="num">1</span> }); <span class="cm">// for invalidation by user</span></pre>
+  </div>
+
+  <!-- POSTS -->
+  <div id="col-posts" class="collection-display">
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--accent)"></span>Collection: posts</div>
+      <div class="schema-field"><span class="field-name">_id</span><span class="field-type">ObjectId</span><span class="field-note">Public post ID</span></div>
+      <div class="schema-field"><span class="field-name">content</span><span class="field-type">String</span><span class="field-note">Max 2000 chars, sanitized (DOMPurify)</span></div>
+      <div class="schema-field"><span class="field-name">mediaUrls</span><span class="field-type">String[]</span><span class="field-note">CDN URLs, max 4 attachments</span></div>
+      <div class="schema-field"><span class="field-name">visibility</span><span class="field-type">String</span><span class="field-note">enum: ['identity', 'anonymous'] — determines display mode</span></div>
+      <div class="schema-field"><span class="field-name">author</span><span class="field-type">ObjectId | null</span><span class="field-note"><strong style="color:var(--red)">NULL for anonymous posts</strong> — critical privacy rule</span></div>
+      <div class="schema-field"><span class="field-name">likesCount</span><span class="field-type">Number</span><span class="field-note">Denormalized counter</span></div>
+      <div class="schema-field"><span class="field-name">commentsCount</span><span class="field-type">Number</span><span class="field-note">Denormalized counter</span></div>
+      <div class="schema-field"><span class="field-name">reportsCount</span><span class="field-type">Number</span><span class="field-note">Internal moderation flag</span></div>
+      <div class="schema-field"><span class="field-name">isRemoved</span><span class="field-type">Boolean</span><span class="field-note">Soft delete by moderators</span></div>
+      <div class="schema-field"><span class="field-name">abuseFlags</span><span class="field-type">String[]</span><span class="field-note">Internal flags (spam, bot, duplicate)</span></div>
+      <div class="schema-field"><span class="field-name">contentHash</span><span class="field-type">String</span><span class="field-note">SHA-256 for duplicate detection</span></div>
+      <div class="schema-field"><span class="field-name">createdAt</span><span class="field-type">Date</span><span class="field-note">Feed sort index</span></div>
+    </div>
+    <pre><span class="cm">// Key index strategy</span>
+<span class="prop">postSchema</span>.<span class="fn">index</span>({ <span class="prop">author</span>: <span class="num">1</span>, <span class="prop">createdAt</span>: <span class="num">-1</span> }); <span class="cm">// profile feed</span>
+<span class="prop">postSchema</span>.<span class="fn">index</span>({ <span class="prop">visibility</span>: <span class="num">1</span>, <span class="prop">createdAt</span>: <span class="num">-1</span> }); <span class="cm">// filtered feeds</span>
+<span class="prop">postSchema</span>.<span class="fn">index</span>({ <span class="prop">isRemoved</span>: <span class="num">1</span>, <span class="prop">createdAt</span>: <span class="num">-1</span> }); <span class="cm">// public feed</span>
+<span class="prop">postSchema</span>.<span class="fn">index</span>({ <span class="prop">contentHash</span>: <span class="num">1</span> });             <span class="cm">// dedup check</span>
+
+<span class="cm">// RULE: author field is NEVER populated in API responses for anonymous posts</span>
+<span class="cm">// feed.service.ts MUST strip author field when visibility === 'anonymous'</span></pre>
+  </div>
+
+  <!-- ANON LINKS -->
+  <div id="col-anon_links" class="collection-display">
+    <div class="card" style="border-color: rgba(34,211,160,0.3)">
+      <div class="card-title"><span class="dot" style="background:var(--green)"></span>Collection: anonymous_post_links — SECURE / RESTRICTED</div>
+      <div style="background:rgba(248,113,113,0.06);border:1px solid rgba(248,113,113,0.2);border-radius:8px;padding:12px;margin-bottom:16px;font-size:12px;color:var(--red)">
+        ⚠️ This collection is NEVER queried via public API routes. Only the identity.service.ts may access it. Access requires MODERATOR+ role + creates an audit log entry.
+      </div>
+      <div class="schema-field"><span class="field-name">_id</span><span class="field-type">ObjectId</span><span class="field-note"></span></div>
+      <div class="schema-field"><span class="field-name">postId</span><span class="field-type">ObjectId</span><span class="field-note">References posts._id (indexed)</span></div>
+      <div class="schema-field"><span class="field-name">encryptedUserId</span><span class="field-type">String</span><span class="field-note">AES-256-GCM encrypted user ObjectId — key stored in Vault/env secret</span></div>
+      <div class="schema-field"><span class="field-name">hmacKey</span><span class="field-type">String</span><span class="field-note">HMAC-SHA256 of postId+userId — tamper detection</span></div>
+      <div class="schema-field"><span class="field-name">encryptionVersion</span><span class="field-type">Number</span><span class="field-note">For key rotation support</span></div>
+      <div class="schema-field"><span class="field-name">createdAt</span><span class="field-type">Date</span><span class="field-note"></span></div>
+    </div>
+    <pre><span class="cm">// Unique index: one link per post</span>
+<span class="prop">anonLinkSchema</span>.<span class="fn">index</span>({ <span class="prop">postId</span>: <span class="num">1</span> }, { unique: <span class="kw">true</span> });
+
+<span class="cm">// Encryption helper (Node.js crypto)</span>
+<span class="kw">import</span> { <span class="prop">createCipheriv</span>, <span class="prop">randomBytes</span> } <span class="kw">from</span> <span class="str">'crypto'</span>;
+
+<span class="kw">const</span> <span class="fn">encryptUserId</span> = (<span class="prop">userId</span>: <span class="prop">string</span>): <span class="prop">string</span> => {
+  <span class="kw">const</span> iv = <span class="fn">randomBytes</span>(<span class="num">16</span>);
+  <span class="kw">const</span> cipher = <span class="fn">createCipheriv</span>(
+    <span class="str">'aes-256-gcm'</span>, 
+    <span class="prop">Buffer</span>.<span class="fn">from</span>(<span class="prop">process</span>.<span class="prop">env</span>.<span class="prop">IDENTITY_ENCRYPTION_KEY</span>!, <span class="str">'hex'</span>),
+    iv
+  );
+  <span class="kw">const</span> encrypted = <span class="prop">Buffer</span>.<span class="fn">concat</span>([
+    cipher.<span class="fn">update</span>(userId, <span class="str">'utf8'</span>),
+    cipher.<span class="fn">final</span>()
+  ]);
+  <span class="kw">const</span> authTag = cipher.<span class="fn">getAuthTag</span>();
+  <span class="cm">// Serialize: iv + authTag + ciphertext as hex</span>
+  <span class="kw">return</span> [iv, authTag, encrypted]
+    .<span class="fn">map</span>(b => b.<span class="fn">toString</span>(<span class="str">'hex'</span>))
+    .<span class="fn">join</span>(<span class="str">':'</span>);
+};</pre>
+  </div>
+
+  <!-- COMMENTS -->
+  <div id="col-comments" class="collection-display">
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--cyan)"></span>Collection: comments</div>
+      <div class="schema-field"><span class="field-name">_id</span><span class="field-type">ObjectId</span><span class="field-note"></span></div>
+      <div class="schema-field"><span class="field-name">postId</span><span class="field-type">ObjectId</span><span class="field-note">References posts._id</span></div>
+      <div class="schema-field"><span class="field-name">parentId</span><span class="field-type">ObjectId | null</span><span class="field-note">For threaded replies (self-reference)</span></div>
+      <div class="schema-field"><span class="field-name">author</span><span class="field-type">ObjectId</span><span class="field-note">Comments always have an author (logged-in required)</span></div>
+      <div class="schema-field"><span class="field-name">content</span><span class="field-type">String</span><span class="field-note">Max 500 chars, sanitized</span></div>
+      <div class="schema-field"><span class="field-name">likesCount</span><span class="field-type">Number</span><span class="field-note"></span></div>
+      <div class="schema-field"><span class="field-name">isRemoved</span><span class="field-type">Boolean</span><span class="field-note">Soft delete</span></div>
+      <div class="schema-field"><span class="field-name">createdAt</span><span class="field-type">Date</span><span class="field-note"></span></div>
+    </div>
+  </div>
+
+  <!-- REPORTS -->
+  <div id="col-reports" class="collection-display">
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--red)"></span>Collection: reports</div>
+      <div class="schema-field"><span class="field-name">_id</span><span class="field-type">ObjectId</span><span class="field-note"></span></div>
+      <div class="schema-field"><span class="field-name">targetId</span><span class="field-type">ObjectId</span><span class="field-note">Post or comment ID</span></div>
+      <div class="schema-field"><span class="field-name">targetType</span><span class="field-type">String</span><span class="field-note">enum: ['post', 'comment']</span></div>
+      <div class="schema-field"><span class="field-name">reporterId</span><span class="field-type">ObjectId</span><span class="field-note">Who filed the report</span></div>
+      <div class="schema-field"><span class="field-name">reason</span><span class="field-type">String</span><span class="field-note">enum: ['spam','harassment','misinformation','illegal','other']</span></div>
+      <div class="schema-field"><span class="field-name">details</span><span class="field-type">String</span><span class="field-note">Optional. Max 500 chars</span></div>
+      <div class="schema-field"><span class="field-name">status</span><span class="field-type">String</span><span class="field-note">enum: ['pending','reviewed','actioned','dismissed']</span></div>
+      <div class="schema-field"><span class="field-name">reviewedBy</span><span class="field-type">ObjectId | null</span><span class="field-note">Moderator who reviewed</span></div>
+      <div class="schema-field"><span class="field-name">createdAt</span><span class="field-type">Date</span><span class="field-note"></span></div>
+    </div>
+  </div>
+
+  <!-- AUDIT LOGS -->
+  <div id="col-audit" class="collection-display">
+    <div class="card" style="border-color: rgba(34,211,160,0.3)">
+      <div class="card-title"><span class="dot" style="background:var(--green)"></span>Collection: audit_logs — APPEND-ONLY / IMMUTABLE</div>
+      <div style="background:rgba(34,211,160,0.04);border:1px solid rgba(34,211,160,0.2);border-radius:8px;padding:12px;margin-bottom:16px;font-size:12px;color:var(--green)">
+        ✓ Never update or delete records. MongoDB user must have INSERT-only permissions on this collection. Records are signed with HMAC for tamper detection.
+      </div>
+      <div class="schema-field"><span class="field-name">_id</span><span class="field-type">ObjectId</span><span class="field-note"></span></div>
+      <div class="schema-field"><span class="field-name">actorId</span><span class="field-type">ObjectId</span><span class="field-note">Who performed the action (admin/moderator)</span></div>
+      <div class="schema-field"><span class="field-name">actorRole</span><span class="field-type">String</span><span class="field-note">Snapshot of role at time of action</span></div>
+      <div class="schema-field"><span class="field-name">action</span><span class="field-type">String</span><span class="field-note">e.g. 'IDENTITY_LOOKUP', 'POST_REMOVE', 'USER_BAN'</span></div>
+      <div class="schema-field"><span class="field-name">targetId</span><span class="field-type">String</span><span class="field-note">What was acted upon</span></div>
+      <div class="schema-field"><span class="field-name">targetType</span><span class="field-type">String</span><span class="field-note">enum: ['post','user','comment','session']</span></div>
+      <div class="schema-field"><span class="field-name">metadata</span><span class="field-type">Object</span><span class="field-note">Context (IP, reason, before/after values)</span></div>
+      <div class="schema-field"><span class="field-name">hmacSignature</span><span class="field-type">String</span><span class="field-note">HMAC-SHA256 of record contents for tamper detection</span></div>
+      <div class="schema-field"><span class="field-name">createdAt</span><span class="field-type">Date</span><span class="field-note">Indexed for time-range queries</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     SECTION: API ROUTES
+══════════════════════════════════════════ -->
+<section id="api" class="section">
+  <div class="section-title">API Routes</div>
+  <p class="section-desc">All routes are prefixed <code style="color:var(--accent2);background:var(--surface2);padding:2px 6px;border-radius:4px">/api/v1</code>. Protected routes require valid session cookie. Admin routes require RBAC check.</p>
+
+  <div class="pill-nav">
+    <button class="pill active" onclick="filterRoutes('all')">All</button>
+    <button class="pill" onclick="filterRoutes('auth')">Auth</button>
+    <button class="pill" onclick="filterRoutes('posts')">Posts</button>
+    <button class="pill" onclick="filterRoutes('feed')">Feed</button>
+    <button class="pill" onclick="filterRoutes('profile')">Profile</button>
+    <button class="pill" onclick="filterRoutes('mod')">Moderation</button>
+    <button class="pill" onclick="filterRoutes('admin')">Admin</button>
+  </div>
+
+  <div class="card" id="routes-container">
+    <ul class="route-list" id="route-list">
+      <!-- auth -->
+      <li class="route-item" data-group="auth"><span class="badge badge-post">POST</span><div><div class="route-path">/auth/signup</div><div class="route-desc">Register new account. Returns session cookie.</div></div></li>
+      <li class="route-item" data-group="auth"><span class="badge badge-post">POST</span><div><div class="route-path">/auth/login</div><div class="route-desc">Authenticate and set HttpOnly session cookie.</div></div></li>
+      <li class="route-item" data-group="auth"><span class="badge badge-post">POST</span><div><div class="route-path">/auth/logout</div><div class="route-desc">Invalidate session. Requires auth.</div></div></li>
+      <li class="route-item" data-group="auth"><span class="badge badge-get">GET</span><div><div class="route-path">/auth/me</div><div class="route-desc">Return current session user. Requires auth.</div></div></li>
+      <li class="route-item" data-group="auth"><span class="badge badge-post">POST</span><div><div class="route-path">/auth/verify-email</div><div class="route-desc">Submit email verification token.</div></div></li>
+      <li class="route-item" data-group="auth"><span class="badge badge-post">POST</span><div><div class="route-path">/auth/forgot-password</div><div class="route-desc">Send password reset email.</div></div></li>
+      <li class="route-item" data-group="auth"><span class="badge badge-post">POST</span><div><div class="route-path">/auth/reset-password</div><div class="route-desc">Submit new password with reset token.</div></div></li>
+      <li class="route-item" data-group="auth"><span class="badge badge-get">GET</span><div><div class="route-path">/auth/sessions</div><div class="route-desc">List active sessions for current user.</div></div></li>
+      <li class="route-item" data-group="auth"><span class="badge badge-del">DEL</span><div><div class="route-path">/auth/sessions/:sessionId</div><div class="route-desc">Revoke a specific session.</div></div></li>
+      <!-- posts -->
+      <li class="route-item" data-group="posts"><span class="badge badge-post">POST</span><div><div class="route-path">/posts <span class="badge badge-identity">identity</span></div><div class="route-desc">Create identity post. Requires auth. Links to profile.</div></div></li>
+      <li class="route-item" data-group="posts"><span class="badge badge-post">POST</span><div><div class="route-path">/posts/anonymous <span class="badge badge-anon">anonymous</span></div><div class="route-desc">Create anonymous post. Requires auth. Identity stored encrypted separately.</div></div></li>
+      <li class="route-item" data-group="posts"><span class="badge badge-get">GET</span><div><div class="route-path">/posts/:postId</div><div class="route-desc">Get single post. Anonymous posts return author: null.</div></div></li>
+      <li class="route-item" data-group="posts"><span class="badge badge-del">DEL</span><div><div class="route-path">/posts/:postId</div><div class="route-desc">Delete own post. Requires auth. Must be owner.</div></div></li>
+      <li class="route-item" data-group="posts"><span class="badge badge-post">POST</span><div><div class="route-path">/posts/:postId/like</div><div class="route-desc">Toggle like on a post. Requires auth.</div></div></li>
+      <li class="route-item" data-group="posts"><span class="badge badge-get">GET</span><div><div class="route-path">/posts/:postId/comments</div><div class="route-desc">Get paginated comments for post.</div></div></li>
+      <li class="route-item" data-group="posts"><span class="badge badge-post">POST</span><div><div class="route-path">/posts/:postId/comments</div><div class="route-desc">Add comment. Requires auth.</div></div></li>
+      <li class="route-item" data-group="posts"><span class="badge badge-post">POST</span><div><div class="route-path">/posts/:postId/report</div><div class="route-desc">Report a post. Requires auth.</div></div></li>
+      <!-- feed -->
+      <li class="route-item" data-group="feed"><span class="badge badge-get">GET</span><div><div class="route-path">/feed?mode=all&cursor=&limit=20</div><div class="route-desc">Mixed feed (identity + anonymous). Cursor-based pagination.</div></div></li>
+      <li class="route-item" data-group="feed"><span class="badge badge-get">GET</span><div><div class="route-path">/feed?mode=identity</div><div class="route-desc">Filter: identity posts only.</div></div></li>
+      <li class="route-item" data-group="feed"><span class="badge badge-get">GET</span><div><div class="route-path">/feed?mode=anonymous</div><div class="route-desc">Filter: anonymous posts only. No author data ever returned.</div></div></li>
+      <!-- profile -->
+      <li class="route-item" data-group="profile"><span class="badge badge-get">GET</span><div><div class="route-path">/users/:username</div><div class="route-desc">Public profile. Returns identity-mode posts only.</div></div></li>
+      <li class="route-item" data-group="profile"><span class="badge badge-put">PUT</span><div><div class="route-path">/users/me</div><div class="route-desc">Update own profile (bio, displayName, avatar). Requires auth.</div></div></li>
+      <li class="route-item" data-group="profile"><span class="badge badge-get">GET</span><div><div class="route-path">/users/:username/posts</div><div class="route-desc">Identity posts for a user's profile timeline. Never returns anonymous posts.</div></div></li>
+      <!-- moderation -->
+      <li class="route-item" data-group="mod"><span class="badge badge-get">GET</span><div><div class="route-path">/moderation/reports <span class="badge badge-admin">mod+</span></div><div class="route-desc">Report queue. Requires moderator role.</div></div></li>
+      <li class="route-item" data-group="mod"><span class="badge badge-patch">PATCH</span><div><div class="route-path">/moderation/reports/:reportId <span class="badge badge-admin">mod+</span></div><div class="route-desc">Update report status (actioned/dismissed).</div></div></li>
+      <li class="route-item" data-group="mod"><span class="badge badge-del">DEL</span><div><div class="route-path">/moderation/posts/:postId <span class="badge badge-admin">mod+</span></div><div class="route-desc">Remove post (soft delete). Creates audit log entry.</div></div></li>
+      <li class="route-item" data-group="mod"><span class="badge badge-post">POST</span><div><div class="route-path">/moderation/users/:userId/ban <span class="badge badge-admin">mod+</span></div><div class="route-desc">Ban user account. Creates audit log entry.</div></div></li>
+      <!-- admin -->
+      <li class="route-item" data-group="admin"><span class="badge badge-get">GET</span><div><div class="route-path">/admin/identity/:postId <span class="badge badge-secure">admin only</span></div><div class="route-desc">Lookup post author for anonymous post. Requires admin role + creates MANDATORY audit log.</div></div></li>
+      <li class="route-item" data-group="admin"><span class="badge badge-get">GET</span><div><div class="route-path">/admin/audit-logs <span class="badge badge-admin">admin only</span></div><div class="route-desc">View audit log with filters (actor, action, date range).</div></div></li>
+      <li class="route-item" data-group="admin"><span class="badge badge-get">GET</span><div><div class="route-path">/admin/abuse-flags <span class="badge badge-admin">admin only</span></div><div class="route-desc">Users/posts flagged by abuse detection system.</div></div></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     SECTION: FOLDER STRUCTURE
+══════════════════════════════════════════ -->
+<section id="folders" class="section">
+  <div class="section-title">Folder Structure</div>
+  <p class="section-desc">Monorepo layout with clear separation between frontend (Next.js) and backend (Express). Secure services are isolated.</p>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--cyan)"></span>Frontend — apps/web/</div>
+      <div class="tree">
+        <div class="tree-dir">apps/web/</div>
+        <div class="indent1 tree-dir">src/</div>
+        <div class="indent2 tree-dir">app/</div>
+        <div class="indent3 tree-file important">(auth)/login/page.tsx</div>
+        <div class="indent3 tree-file important">(auth)/signup/page.tsx</div>
+        <div class="indent3 tree-file important">feed/page.tsx</div>
+        <div class="indent3 tree-file important">profile/[username]/page.tsx</div>
+        <div class="indent3 tree-file important">post/[id]/page.tsx</div>
+        <div class="indent3 tree-file secure">admin/dashboard/page.tsx</div>
+        <div class="indent3 tree-file">layout.tsx</div>
+        <div class="indent3 tree-file">page.tsx</div>
+        <div class="indent2 tree-dir">components/</div>
+        <div class="indent3 tree-file">Feed.tsx</div>
+        <div class="indent3 tree-file">PostCard.tsx</div>
+        <div class="indent3 tree-file important">PostComposer.tsx</div>
+        <div class="indent3 tree-file important">ModeToggle.tsx <span class="tree-comment">← identity/anon switch</span></div>
+        <div class="indent3 tree-file">ProfileHeader.tsx</div>
+        <div class="indent3 tree-file">CommentThread.tsx</div>
+        <div class="indent3 tree-file secure">AnonBadge.tsx</div>
+        <div class="indent2 tree-dir">lib/</div>
+        <div class="indent3 tree-file">api.ts <span class="tree-comment">← typed API client</span></div>
+        <div class="indent3 tree-file">auth.ts <span class="tree-comment">← Better Auth client</span></div>
+        <div class="indent3 tree-file">utils.ts</div>
+        <div class="indent2 tree-dir">hooks/</div>
+        <div class="indent3 tree-file">useFeed.ts</div>
+        <div class="indent3 tree-file">usePost.ts</div>
+        <div class="indent3 tree-file">useAuth.ts</div>
+        <div class="indent2 tree-dir">types/</div>
+        <div class="indent3 tree-file">post.ts</div>
+        <div class="indent3 tree-file">user.ts</div>
+        <div class="indent3 tree-file">feed.ts</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--accent)"></span>Backend — apps/api/</div>
+      <div class="tree">
+        <div class="tree-dir">apps/api/</div>
+        <div class="indent1 tree-dir">src/</div>
+        <div class="indent2 tree-dir">routes/</div>
+        <div class="indent3 tree-file">auth.routes.ts</div>
+        <div class="indent3 tree-file">post.routes.ts</div>
+        <div class="indent3 tree-file">feed.routes.ts</div>
+        <div class="indent3 tree-file">user.routes.ts</div>
+        <div class="indent3 tree-file">comment.routes.ts</div>
+        <div class="indent3 tree-file secure">moderation.routes.ts</div>
+        <div class="indent3 tree-file secure">admin.routes.ts <span class="tree-comment">← RBAC gated</span></div>
+        <div class="indent2 tree-dir">services/</div>
+        <div class="indent3 tree-file">auth.service.ts</div>
+        <div class="indent3 tree-file">user.service.ts</div>
+        <div class="indent3 tree-file">post.service.ts</div>
+        <div class="indent3 tree-file">feed.service.ts</div>
+        <div class="indent3 tree-file">comment.service.ts</div>
+        <div class="indent3 tree-file">moderation.service.ts</div>
+        <div class="indent3 tree-file secure">identity.service.ts <span class="tree-comment">← encrypt/decrypt</span></div>
+        <div class="indent3 tree-file secure">audit.service.ts <span class="tree-comment">← append-only</span></div>
+        <div class="indent2 tree-dir">models/</div>
+        <div class="indent3 tree-file">User.ts</div>
+        <div class="indent3 tree-file">Post.ts</div>
+        <div class="indent3 tree-file">Comment.ts</div>
+        <div class="indent3 tree-file secure">AnonPostLink.ts</div>
+        <div class="indent3 tree-file secure">AuditLog.ts</div>
+        <div class="indent2 tree-dir">middleware/</div>
+        <div class="indent3 tree-file">auth.middleware.ts</div>
+        <div class="indent3 tree-file important">rbac.middleware.ts</div>
+        <div class="indent3 tree-file">rateLimit.middleware.ts</div>
+        <div class="indent3 tree-file">validate.middleware.ts</div>
+        <div class="indent3 tree-file">sanitize.middleware.ts</div>
+        <div class="indent2 tree-dir">validators/</div>
+        <div class="indent3 tree-file">post.schema.ts <span class="tree-comment">← Zod</span></div>
+        <div class="indent3 tree-file">auth.schema.ts</div>
+        <div class="indent2 tree-dir">config/</div>
+        <div class="indent3 tree-file">db.ts</div>
+        <div class="indent3 tree-file">redis.ts</div>
+        <div class="indent3 tree-file important">secrets.ts <span class="tree-comment">← env vars</span></div>
+        <div class="indent2 tree-file">app.ts</div>
+        <div class="indent2 tree-file">server.ts</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--amber)"></span>Monorepo Root</div>
+    <div class="tree">
+      <div class="tree-dir">dualsphere/</div>
+      <div class="indent1 tree-dir">apps/</div>
+      <div class="indent2 tree-dir">web/ <span class="tree-comment" style="color:var(--muted)">← Next.js 14+ App Router</span></div>
+      <div class="indent2 tree-dir">api/ <span class="tree-comment" style="color:var(--muted)">← Express.js backend</span></div>
+      <div class="indent1 tree-dir">packages/</div>
+      <div class="indent2 tree-file">shared-types/ <span class="tree-comment">← TypeScript interfaces shared across apps</span></div>
+      <div class="indent2 tree-file">validators/ <span class="tree-comment">← Zod schemas shared between FE and BE</span></div>
+      <div class="indent1 tree-file">package.json <span class="tree-comment">← pnpm workspace or turborepo root</span></div>
+      <div class="indent1 tree-file">turbo.json</div>
+      <div class="indent1 tree-file">.env.example</div>
+      <div class="indent1 tree-file">docker-compose.yml</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     SECTION: SECURITY
+══════════════════════════════════════════ -->
+<section id="security" class="section">
+  <div class="section-title">Security Architecture</div>
+  <p class="section-desc">Defense-in-depth with zero-leakage guarantee for anonymous identity. Every layer assumes the layer above it may fail.</p>
+
+  <div class="grid-2" style="margin-bottom:16px">
+    <div>
+      <h2 class="sub">Threat Model</h2>
+      <div class="threat">
+        <h4>Identity Leakage</h4>
+        <p>Anonymous post ownership leaked via API response, debug info, timing, or error messages.</p>
+      </div>
+      <div class="threat">
+        <h4>Account Takeover</h4>
+        <p>Credential stuffing, session hijacking, CSRF attacks against auth endpoints.</p>
+      </div>
+      <div class="threat">
+        <h4>Injection Attacks</h4>
+        <p>NoSQL injection via MongoDB operators, XSS via user content, SSRF via media URLs.</p>
+      </div>
+      <div class="threat">
+        <h4>API Scraping / Enumeration</h4>
+        <p>Bulk data harvesting, user enumeration via timing, post linkage via analysis.</p>
+      </div>
+      <div class="threat">
+        <h4>Bot Networks / Spam</h4>
+        <p>Mass account creation, coordinated posting, fake engagement inflation.</p>
+      </div>
+      <div class="threat">
+        <h4>Insider Threat</h4>
+        <p>Admin/moderator misusing identity lookup without oversight or accountability.</p>
+      </div>
+    </div>
+    <div>
+      <h2 class="sub">Mitigations</h2>
+      <div class="mitigation">
+        <h4>Zero-Leakage Identity Layer</h4>
+        <p>author field is null in DB for anon posts. Feed service strips author. Response serializer enforces. No author path in anonymous API responses, ever.</p>
+      </div>
+      <div class="mitigation">
+        <h4>Session Security</h4>
+        <p>HttpOnly + Secure + SameSite=Strict cookies. CSRF tokens for state-changing requests. Device fingerprint stored for anomaly detection.</p>
+      </div>
+      <div class="mitigation">
+        <h4>Input Validation + Sanitization</h4>
+        <p>Zod schema validation on every request. DOMPurify for HTML content. MongoDB query sanitization via express-mongo-sanitize. No user input ever used in eval/exec.</p>
+      </div>
+      <div class="mitigation">
+        <h4>Rate Limiting Strategy</h4>
+        <p>Per-IP: 100 req/15min. Per-user: 20 posts/hour, 50 comments/hour. Sliding window via Redis. Honeypot endpoints for bot detection.</p>
+      </div>
+      <div class="mitigation">
+        <h4>Anti-Spam Heuristics</h4>
+        <p>Content hash dedup check. Posting velocity scoring. Account age gate for anonymous posting. Levenshtein similarity check against recent posts.</p>
+      </div>
+      <div class="mitigation">
+        <h4>Immutable Audit Trail</h4>
+        <p>Every identity lookup creates a signed, append-only audit log. HMAC tamper detection. Admin access requires MFA. Log shipped to read-only cold storage.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--amber)"></span>HTTP Security Headers (Helmet.js)</div>
+    <pre><span class="prop">app</span>.<span class="fn">use</span>(<span class="fn">helmet</span>({
+  <span class="prop">contentSecurityPolicy</span>: {
+    <span class="prop">directives</span>: {
+      <span class="str">'default-src'</span>: [<span class="str">"'self'"</span>],
+      <span class="str">'script-src'</span>: [<span class="str">"'self'"</span>],
+      <span class="str">'img-src'</span>: [<span class="str">"'self'"</span>, <span class="str">'data:'</span>, <span class="str">'https://cdn.dualsphere.app'</span>],
+      <span class="str">'connect-src'</span>: [<span class="str">"'self'"</span>],
+    }
+  },
+  <span class="prop">hsts</span>: { maxAge: <span class="num">31536000</span>, includeSubDomains: <span class="kw">true</span> },
+  <span class="prop">frameguard</span>: { action: <span class="str">'deny'</span> },
+  <span class="prop">noSniff</span>: <span class="kw">true</span>,
+  <span class="prop">referrerPolicy</span>: { policy: <span class="str">'strict-origin-when-cross-origin'</span> },
+}));
+
+<span class="cm">// CORS — whitelist only</span>
+<span class="prop">app</span>.<span class="fn">use</span>(<span class="fn">cors</span>({
+  <span class="prop">origin</span>: [<span class="str">'https://dualsphere.app'</span>, <span class="str">'https://www.dualsphere.app'</span>],
+  <span class="prop">credentials</span>: <span class="kw">true</span>,
+  <span class="prop">methods</span>: [<span class="str">'GET'</span>, <span class="str">'POST'</span>, <span class="str">'PUT'</span>, <span class="str">'DELETE'</span>, <span class="str">'PATCH'</span>],
+}));</pre>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--red)"></span>RBAC Middleware</div>
+    <pre><span class="cm">// middleware/rbac.middleware.ts</span>
+<span class="kw">type</span> <span class="prop">Role</span> = <span class="str">'user'</span> | <span class="str">'moderator'</span> | <span class="str">'admin'</span>;
+<span class="kw">const</span> <span class="prop">ROLE_RANK</span>: <span class="prop">Record</span>&lt;<span class="prop">Role</span>, <span class="prop">number</span>&gt; = { user: <span class="num">0</span>, moderator: <span class="num">1</span>, admin: <span class="num">2</span> };
+
+<span class="kw">export const</span> <span class="fn">requireRole</span> = (<span class="prop">minRole</span>: <span class="prop">Role</span>) =>
+  (<span class="prop">req</span>: <span class="prop">Request</span>, <span class="prop">res</span>: <span class="prop">Response</span>, <span class="prop">next</span>: <span class="prop">NextFunction</span>) => {
+    <span class="kw">const</span> userRole = <span class="prop">req</span>.<span class="prop">session</span>?.<span class="prop">user</span>?.<span class="prop">role</span>;
+    <span class="kw">if</span> (!userRole || <span class="prop">ROLE_RANK</span>[userRole] &lt; <span class="prop">ROLE_RANK</span>[minRole]) {
+      <span class="kw">return</span> <span class="prop">res</span>.<span class="fn">status</span>(<span class="num">403</span>).<span class="fn">json</span>({ error: <span class="str">'Insufficient permissions'</span> });
+    }
+    <span class="fn">next</span>();
+  };
+
+<span class="cm">// Usage in admin routes — identity lookup requires admin + audit log</span>
+<span class="prop">router</span>.<span class="fn">get</span>(
+  <span class="str">'/admin/identity/:postId'</span>,
+  <span class="fn">requireAuth</span>,
+  <span class="fn">requireRole</span>(<span class="str">'admin'</span>),   <span class="cm">// ← enforced</span>
+  <span class="fn">identityLookupHandler</span>   <span class="cm">// ← creates audit log before returning</span>
+);</pre>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     SECTION: CODE
+══════════════════════════════════════════ -->
+<section id="code" class="section">
+  <div class="section-title">Core Code Examples</div>
+  <p class="section-desc">Production-ready TypeScript implementations for the most critical system components.</p>
+
+  <div class="pill-nav">
+    <button class="pill active" onclick="showCode('auth')">Auth Flow</button>
+    <button class="pill" onclick="showCode('post')">Dual-Mode Posting</button>
+    <button class="pill" onclick="showCode('feed')">Feed Aggregation</button>
+    <button class="pill" onclick="showCode('audit')">Audit Logging</button>
+    <button class="pill" onclick="showCode('identity')">Identity Service</button>
+    <button class="pill" onclick="showCode('ratelimit')">Rate Limiting</button>
+  </div>
+
+  <div id="code-auth" class="code-panel">
+    <div class="card"><div class="card-title"><span class="dot"></span>Better Auth — Setup & Session Middleware</div></div>
+    <pre><span class="cm">// lib/auth.ts — Better Auth server config</span>
+<span class="kw">import</span> { betterAuth } <span class="kw">from</span> <span class="str">'better-auth'</span>;
+<span class="kw">import</span> { mongodbAdapter } <span class="kw">from</span> <span class="str">'better-auth/adapters/mongodb'</span>;
+
+<span class="kw">export const</span> auth = <span class="fn">betterAuth</span>({
+  <span class="prop">database</span>: <span class="fn">mongodbAdapter</span>(<span class="prop">mongoClient</span>, { <span class="prop">dbName</span>: <span class="str">'dualsphere'</span> }),
+  <span class="prop">session</span>: {
+    <span class="prop">cookieCache</span>: { enabled: <span class="kw">true</span>, maxAge: <span class="num">5</span> * <span class="num">60</span> },
+    <span class="prop">cookie</span>: {
+      httpOnly: <span class="kw">true</span>,
+      secure: <span class="prop">process</span>.<span class="prop">env</span>.<span class="prop">NODE_ENV</span> === <span class="str">'production'</span>,
+      sameSite: <span class="str">'strict'</span>,
+      maxAge: <span class="num">60</span> * <span class="num">60</span> * <span class="num">24</span> * <span class="num">7</span>, <span class="cm">// 7 days</span>
+    },
+  },
+  <span class="prop">emailAndPassword</span>: { enabled: <span class="kw">true</span> },
+  <span class="prop">hooks</span>: {
+    <span class="prop">after</span>: [
+      {
+        <span class="prop">matcher</span>: (ctx) => ctx.<span class="prop">path</span> === <span class="str">'/sign-in/email'</span>,
+        <span class="prop">handler</span>: <span class="kw">async</span> (ctx) => {
+          <span class="cm">// Audit: log login event</span>
+          <span class="kw">await</span> <span class="prop">auditService</span>.<span class="fn">log</span>({
+            action: <span class="str">'USER_LOGIN'</span>,
+            targetId: ctx.<span class="prop">context</span>.<span class="prop">session</span>?.<span class="prop">userId</span>,
+            metadata: { ip: ctx.<span class="prop">request</span>?.<span class="prop">headers</span>.<span class="fn">get</span>(<span class="str">'x-forwarded-for'</span>) },
+          });
+        },
+      },
+    ],
+  },
+});</pre>
+    <pre><span class="cm">// middleware/auth.middleware.ts</span>
+<span class="kw">export const</span> <span class="fn">requireAuth</span> = <span class="kw">async</span> (
+  <span class="prop">req</span>: <span class="prop">Request</span>, <span class="prop">res</span>: <span class="prop">Response</span>, <span class="prop">next</span>: <span class="prop">NextFunction</span>
+) => {
+  <span class="kw">const</span> session = <span class="kw">await</span> <span class="prop">auth</span>.<span class="prop">api</span>.<span class="fn">getSession</span>({
+    headers: <span class="fn">fromNodeHeaders</span>(<span class="prop">req</span>.<span class="prop">headers</span>),
+  });
+  <span class="kw">if</span> (!session?.user) {
+    <span class="kw">return</span> <span class="prop">res</span>.<span class="fn">status</span>(<span class="num">401</span>).<span class="fn">json</span>({ error: <span class="str">'Unauthorized'</span> });
+  }
+  <span class="prop">req</span>.<span class="prop">session</span> = session;
+  <span class="fn">next</span>();
+};</pre>
+  </div>
+
+  <div id="code-post" class="code-panel" style="display:none">
+    <div class="card"><div class="card-title"><span class="dot"></span>post.service.ts — Dual-Mode Post Creation</div></div>
+    <pre><span class="cm">// services/post.service.ts</span>
+<span class="kw">import</span> { Post, AnonPostLink } <span class="kw">from</span> <span class="str">'../models'</span>;
+<span class="kw">import</span> { identityService } <span class="kw">from</span> <span class="str">'./identity.service'</span>;
+<span class="kw">import</span> { auditService } <span class="kw">from</span> <span class="str">'./audit.service'</span>;
+<span class="kw">import</span> { createHash } <span class="kw">from</span> <span class="str">'crypto'</span>;
+
+<span class="kw">interface</span> <span class="prop">CreatePostInput</span> {
+  content: <span class="prop">string</span>;
+  mediaUrls?: <span class="prop">string</span>[];
+  mode: <span class="str">'identity'</span> | <span class="str">'anonymous'</span>;
+  userId: <span class="prop">string</span>;
+}
+
+<span class="kw">export async function</span> <span class="fn">createPost</span>(<span class="prop">input</span>: <span class="prop">CreatePostInput</span>) {
+  <span class="kw">const</span> { content, mediaUrls = [], mode, userId } = <span class="prop">input</span>;
+
+  <span class="cm">// 1. Duplicate detection</span>
+  <span class="kw">const</span> contentHash = <span class="fn">createHash</span>(<span class="str">'sha256'</span>)
+    .<span class="fn">update</span>(content.<span class="fn">toLowerCase</span>().<span class="fn">trim</span>())
+    .<span class="fn">digest</span>(<span class="str">'hex'</span>);
+
+  <span class="kw">const</span> recentDuplicate = <span class="kw">await</span> <span class="prop">Post</span>.<span class="fn">findOne</span>({
+    contentHash,
+    createdAt: { $gt: <span class="kw">new</span> <span class="fn">Date</span>(<span class="prop">Date</span>.<span class="fn">now</span>() - <span class="num">60000</span> * <span class="num">60</span>) },
+  });
+  <span class="kw">if</span> (recentDuplicate) <span class="kw">throw new</span> <span class="fn">Error</span>(<span class="str">'DUPLICATE_CONTENT'</span>);
+
+  <span class="cm">// 2. Create post — author is NULL for anonymous</span>
+  <span class="kw">const</span> post = <span class="kw">await</span> <span class="prop">Post</span>.<span class="fn">create</span>({
+    content,
+    mediaUrls,
+    visibility: mode,
+    <span class="prop">author</span>: mode === <span class="str">'identity'</span> ? userId : <span class="kw">null</span>, <span class="cm">// ← CRITICAL</span>
+    contentHash,
+  });
+
+  <span class="cm">// 3. For anonymous: store encrypted identity in secure collection</span>
+  <span class="kw">if</span> (mode === <span class="str">'anonymous'</span>) {
+    <span class="kw">const</span> { encryptedUserId, hmacKey } =
+      <span class="kw">await</span> <span class="prop">identityService</span>.<span class="fn">encryptMapping</span>(post._id.<span class="fn">toString</span>(), userId);
+
+    <span class="kw">await</span> <span class="prop">AnonPostLink</span>.<span class="fn">create</span>({
+      postId: post._id,
+      encryptedUserId,
+      hmacKey,
+      encryptionVersion: <span class="num">1</span>,
+    });
+  }
+
+  <span class="cm">// 4. Return public post — NEVER include userId for anon posts</span>
+  <span class="kw">return</span> <span class="fn">sanitizePostForPublic</span>(post);
+}
+
+<span class="cm">// Strip any internal fields before sending to client</span>
+<span class="kw">function</span> <span class="fn">sanitizePostForPublic</span>(<span class="prop">post</span>: <span class="prop">any</span>) {
+  <span class="kw">const</span> { _id, content, mediaUrls, visibility, author, 
+           likesCount, commentsCount, createdAt } = post;
+  <span class="kw">return</span> {
+    id: _id,
+    content,
+    mediaUrls,
+    visibility,
+    <span class="cm">// NEVER expose author for anonymous posts</span>
+    <span class="prop">author</span>: visibility === <span class="str">'identity'</span> ? author : <span class="kw">null</span>,
+    likesCount,
+    commentsCount,
+    createdAt,
+  };
+}</pre>
+  </div>
+
+  <div id="code-feed" class="code-panel" style="display:none">
+    <div class="card"><div class="card-title"><span class="dot"></span>feed.service.ts — Cursor-Based Aggregation</div></div>
+    <pre><span class="cm">// services/feed.service.ts</span>
+<span class="kw">type</span> <span class="prop">FeedMode</span> = <span class="str">'all'</span> | <span class="str">'identity'</span> | <span class="str">'anonymous'</span>;
+
+<span class="kw">interface</span> <span class="prop">FeedOptions</span> {
+  mode?: <span class="prop">FeedMode</span>;
+  cursor?: <span class="prop">string</span>; <span class="cm">// ISO date string of last item</span>
+  limit?: <span class="prop">number</span>;
+}
+
+<span class="kw">export async function</span> <span class="fn">getFeed</span>({ mode = <span class="str">'all'</span>, cursor, limit = <span class="num">20</span> }: <span class="prop">FeedOptions</span>) {
+  <span class="kw">const</span> query: <span class="prop">any</span> = { isRemoved: <span class="kw">false</span> };
+
+  <span class="cm">// Mode filter</span>
+  <span class="kw">if</span> (mode !== <span class="str">'all'</span>) query.visibility = mode;
+
+  <span class="cm">// Cursor pagination (more efficient than skip/offset at scale)</span>
+  <span class="kw">if</span> (cursor) query.createdAt = { $lt: <span class="kw">new</span> <span class="fn">Date</span>(cursor) };
+
+  <span class="kw">const</span> posts = <span class="kw">await</span> <span class="prop">Post</span>
+    .<span class="fn">find</span>(query)
+    .<span class="fn">sort</span>({ createdAt: <span class="num">-1</span> })
+    .<span class="fn">limit</span>(limit + <span class="num">1</span>) <span class="cm">// fetch one extra to check hasMore</span>
+    .<span class="fn">populate</span>({
+      path: <span class="str">'author'</span>,
+      <span class="prop">select</span>: <span class="str">'username displayName avatarUrl'</span>, <span class="cm">// ONLY safe fields</span>
+      <span class="cm">// populate only runs when author != null (identity posts)</span>
+    });
+
+  <span class="kw">const</span> hasMore = posts.length > limit;
+  <span class="kw">if</span> (hasMore) posts.pop();
+
+  <span class="kw">return</span> {
+    <span class="prop">posts</span>: posts.<span class="fn">map</span>(<span class="fn">sanitizePostForPublic</span>), <span class="cm">// strip author from anon</span>
+    <span class="prop">cursor</span>: hasMore ? posts.<span class="fn">at</span>(-<span class="num">1</span>)?.<span class="prop">createdAt</span>?.<span class="fn">toISOString</span>() : <span class="kw">null</span>,
+    hasMore,
+  };
+}
+
+<span class="cm">// Profile timeline — ONLY identity posts (crucial)</span>
+<span class="kw">export async function</span> <span class="fn">getUserIdentityFeed</span>(<span class="prop">userId</span>: <span class="prop">string</span>, <span class="prop">cursor</span>?: <span class="prop">string</span>) {
+  <span class="kw">return</span> <span class="fn">getFeed</span>({
+    mode: <span class="str">'identity'</span>,
+    cursor,
+    <span class="cm">// compound filter: identity mode AND this specific author</span>
+  });
+  <span class="cm">// Note: this query is against author field which is indexed</span>
+  <span class="cm">// Anonymous posts have author: null so they NEVER appear here</span>
+}</pre>
+  </div>
+
+  <div id="code-audit" class="code-panel" style="display:none">
+    <div class="card"><div class="card-title"><span class="dot" style="background:var(--green)"></span>audit.service.ts — Immutable Signed Log</div></div>
+    <pre><span class="cm">// services/audit.service.ts</span>
+<span class="kw">import</span> { createHmac } <span class="kw">from</span> <span class="str">'crypto'</span>;
+<span class="kw">import</span> { AuditLog } <span class="kw">from</span> <span class="str">'../models/AuditLog'</span>;
+
+<span class="kw">interface</span> <span class="prop">AuditEntry</span> {
+  actorId?: <span class="prop">string</span>;
+  action: <span class="prop">string</span>;
+  targetId?: <span class="prop">string</span>;
+  targetType?: <span class="prop">string</span>;
+  metadata?: <span class="prop">Record</span>&lt;<span class="prop">string</span>, <span class="prop">unknown</span>&gt;;
+}
+
+<span class="kw">const</span> <span class="prop">AUDIT_HMAC_KEY</span> = <span class="prop">process</span>.<span class="prop">env</span>.<span class="prop">AUDIT_HMAC_KEY</span>!;
+
+<span class="kw">export const</span> auditService = {
+  <span class="kw">async</span> <span class="fn">log</span>(entry: <span class="prop">AuditEntry</span>): <span class="prop">Promise</span>&lt;<span class="prop">void</span>&gt; {
+    <span class="kw">const</span> record = {
+      ...entry,
+      createdAt: <span class="kw">new</span> <span class="fn">Date</span>(),
+    };
+
+    <span class="cm">// HMAC signature for tamper detection</span>
+    <span class="kw">const</span> payload = <span class="prop">JSON</span>.<span class="fn">stringify</span>(record);
+    <span class="kw">const</span> hmacSignature = <span class="fn">createHmac</span>(<span class="str">'sha256'</span>, <span class="prop">AUDIT_HMAC_KEY</span>)
+      .<span class="fn">update</span>(payload)
+      .<span class="fn">digest</span>(<span class="str">'hex'</span>);
+
+    <span class="kw">await</span> <span class="prop">AuditLog</span>.<span class="fn">create</span>({ ...record, hmacSignature });
+    <span class="cm">// NOTE: AuditLog model only has CREATE permission for its DB user</span>
+    <span class="cm">// No update/delete methods exist on the model intentionally</span>
+  },
+
+  <span class="kw">async</span> <span class="fn">verify</span>(<span class="prop">logId</span>: <span class="prop">string</span>): <span class="prop">Promise</span>&lt;<span class="prop">boolean</span>&gt; {
+    <span class="kw">const</span> log = <span class="kw">await</span> <span class="prop">AuditLog</span>.<span class="fn">findById</span>(logId).<span class="fn">lean</span>();
+    <span class="kw">if</span> (!log) <span class="kw">return false</span>;
+    <span class="kw">const</span> { hmacSignature, ...rest } = log;
+    <span class="kw">const</span> expected = <span class="fn">createHmac</span>(<span class="str">'sha256'</span>, <span class="prop">AUDIT_HMAC_KEY</span>)
+      .<span class="fn">update</span>(<span class="prop">JSON</span>.<span class="fn">stringify</span>(rest))
+      .<span class="fn">digest</span>(<span class="str">'hex'</span>);
+    <span class="kw">return</span> expected === hmacSignature;
+  },
+};</pre>
+  </div>
+
+  <div id="code-identity" class="code-panel" style="display:none">
+    <div class="card"><div class="card-title"><span class="dot" style="background:var(--green)"></span>identity.service.ts — Encrypted Lookup with Mandatory Audit</div></div>
+    <pre><span class="cm">// services/identity.service.ts</span>
+<span class="kw">import</span> { createCipheriv, createDecipheriv, 
+         randomBytes, createHmac } <span class="kw">from</span> <span class="str">'crypto'</span>;
+<span class="kw">import</span> { AnonPostLink } <span class="kw">from</span> <span class="str">'../models/AnonPostLink'</span>;
+<span class="kw">import</span> { auditService } <span class="kw">from</span> <span class="str">'./audit.service'</span>;
+
+<span class="kw">const</span> ENC_KEY = <span class="prop">Buffer</span>.<span class="fn">from</span>(<span class="prop">process</span>.<span class="prop">env</span>.<span class="prop">IDENTITY_ENC_KEY</span>!, <span class="str">'hex'</span>);
+<span class="kw">const</span> HMAC_KEY = <span class="prop">process</span>.<span class="prop">env</span>.<span class="prop">IDENTITY_HMAC_KEY</span>!;
+
+<span class="kw">export const</span> identityService = {
+  <span class="kw">async</span> <span class="fn">encryptMapping</span>(<span class="prop">postId</span>: <span class="prop">string</span>, <span class="prop">userId</span>: <span class="prop">string</span>) {
+    <span class="kw">const</span> iv = <span class="fn">randomBytes</span>(<span class="num">16</span>);
+    <span class="kw">const</span> cipher = <span class="fn">createCipheriv</span>(<span class="str">'aes-256-gcm'</span>, ENC_KEY, iv);
+    <span class="kw">const</span> enc = <span class="prop">Buffer</span>.<span class="fn">concat</span>([cipher.<span class="fn">update</span>(userId, <span class="str">'utf8'</span>), cipher.<span class="fn">final</span>()]);
+    <span class="kw">const</span> authTag = cipher.<span class="fn">getAuthTag</span>();
+    <span class="kw">const</span> encryptedUserId = [iv, authTag, enc]
+      .<span class="fn">map</span>(b => b.<span class="fn">toString</span>(<span class="str">'hex'</span>)).<span class="fn">join</span>(<span class="str">':'</span>);
+    <span class="kw">const</span> hmacKey = <span class="fn">createHmac</span>(<span class="str">'sha256'</span>, HMAC_KEY)
+      .<span class="fn">update</span>(postId + userId).<span class="fn">digest</span>(<span class="str">'hex'</span>);
+    <span class="kw">return</span> { encryptedUserId, hmacKey };
+  },
+
+  <span class="cm">// Called ONLY by admin endpoint. Mandatory audit log.</span>
+  <span class="kw">async</span> <span class="fn">lookupPostAuthor</span>(
+    <span class="prop">postId</span>: <span class="prop">string</span>,
+    <span class="prop">requestingAdminId</span>: <span class="prop">string</span>,
+    <span class="prop">reason</span>: <span class="prop">string</span>
+  ): <span class="prop">Promise</span>&lt;<span class="prop">string</span>&gt; {
+    <span class="cm">// MANDATORY: log BEFORE the lookup</span>
+    <span class="kw">await</span> <span class="prop">auditService</span>.<span class="fn">log</span>({
+      actorId: requestingAdminId,
+      action: <span class="str">'IDENTITY_LOOKUP'</span>,
+      targetId: postId,
+      targetType: <span class="str">'post'</span>,
+      metadata: { reason },
+    });
+
+    <span class="kw">const</span> link = <span class="kw">await</span> <span class="prop">AnonPostLink</span>.<span class="fn">findOne</span>({ postId });
+    <span class="kw">if</span> (!link) <span class="kw">throw new</span> <span class="fn">Error</span>(<span class="str">'Link not found'</span>);
+
+    <span class="kw">const</span> [ivHex, authTagHex, encHex] = link.encryptedUserId.<span class="fn">split</span>(<span class="str">':'</span>);
+    <span class="kw">const</span> decipher = <span class="fn">createDecipheriv</span>(
+      <span class="str">'aes-256-gcm'</span>, ENC_KEY, <span class="prop">Buffer</span>.<span class="fn">from</span>(ivHex, <span class="str">'hex'</span>)
+    );
+    decipher.<span class="fn">setAuthTag</span>(<span class="prop">Buffer</span>.<span class="fn">from</span>(authTagHex, <span class="str">'hex'</span>));
+    <span class="kw">const</span> userId = decipher.<span class="fn">update</span>(encHex, <span class="str">'hex'</span>, <span class="str">'utf8'</span>) + decipher.<span class="fn">final</span>(<span class="str">'utf8'</span>);
+
+    <span class="kw">return</span> userId;
+  },
+};</pre>
+  </div>
+
+  <div id="code-ratelimit" class="code-panel" style="display:none">
+    <div class="card"><div class="card-title"><span class="dot" style="background:var(--amber)"></span>Rate Limiting — Redis Sliding Window</div></div>
+    <pre><span class="cm">// middleware/rateLimit.middleware.ts</span>
+<span class="kw">import</span> { rateLimit } <span class="kw">from</span> <span class="str">'express-rate-limit'</span>;
+<span class="kw">import</span> { RedisStore } <span class="kw">from</span> <span class="str">'rate-limit-redis'</span>;
+<span class="kw">import</span> { redis } <span class="kw">from</span> <span class="str">'../config/redis'</span>;
+
+<span class="cm">// Per-IP global limiter</span>
+<span class="kw">export const</span> globalLimiter = <span class="fn">rateLimit</span>({
+  windowMs: <span class="num">15</span> * <span class="num">60</span> * <span class="num">1000</span>, <span class="cm">// 15 minutes</span>
+  limit: <span class="num">100</span>,
+  standardHeaders: <span class="str">'draft-7'</span>,
+  legacyHeaders: <span class="kw">false</span>,
+  <span class="prop">store</span>: <span class="kw">new</span> <span class="fn">RedisStore</span>({ sendCommand: (...args) => redis.<span class="fn">sendCommand</span>(args) }),
+  <span class="prop">keyGenerator</span>: (req) => req.<span class="prop">ip</span>!,
+  <span class="prop">handler</span>: (req, res) => <span class="prop">res</span>.<span class="fn">status</span>(<span class="num">429</span>).<span class="fn">json</span>({ error: <span class="str">'Too many requests'</span> }),
+});
+
+<span class="cm">// Per-user post creation (stricter)</span>
+<span class="kw">export const</span> postCreateLimiter = <span class="fn">rateLimit</span>({
+  windowMs: <span class="num">60</span> * <span class="num">60</span> * <span class="num">1000</span>, <span class="cm">// 1 hour</span>
+  limit: <span class="num">20</span>,
+  <span class="prop">store</span>: <span class="kw">new</span> <span class="fn">RedisStore</span>({ sendCommand: (...args) => redis.<span class="fn">sendCommand</span>(args) }),
+  <span class="prop">keyGenerator</span>: (req) => `post:${req.<span class="prop">session</span>?.<span class="prop">user</span>?.<span class="prop">id</span> ?? req.<span class="prop">ip</span>}`,
+});
+
+<span class="cm">// Anonymous post extra throttle (anti-abuse)</span>
+<span class="kw">export const</span> anonPostLimiter = <span class="fn">rateLimit</span>({
+  windowMs: <span class="num">60</span> * <span class="num">60</span> * <span class="num">1000</span>,
+  limit: <span class="num">5</span>, <span class="cm">// far stricter than identity</span>
+  <span class="prop">store</span>: <span class="kw">new</span> <span class="fn">RedisStore</span>({ sendCommand: (...args) => redis.<span class="fn">sendCommand</span>(args) }),
+  <span class="prop">keyGenerator</span>: (req) => `anon:${req.<span class="prop">session</span>?.<span class="prop">user</span>?.<span class="prop">id</span>}`,
+});
+
+<span class="cm">// Usage in routes:</span>
+<span class="prop">router</span>.<span class="fn">post</span>(<span class="str">'/posts'</span>,
+  requireAuth, postCreateLimiter, validateBody, createIdentityPostHandler
+);
+<span class="prop">router</span>.<span class="fn">post</span>(<span class="str">'/posts/anonymous'</span>,
+  requireAuth, postCreateLimiter, anonPostLimiter, validateBody, createAnonPostHandler
+);</pre>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     SECTION: BUILD PLAN
+══════════════════════════════════════════ -->
+<section id="buildplan" class="section">
+  <div class="section-title">Build Plan</div>
+  <p class="section-desc">Phased from MVP to production-hardened deployment. Each phase ships a shippable increment.</p>
+
+  <div class="step">
+    <div class="step-num" style="background:rgba(108,99,255,0.15);color:var(--accent2)">1</div>
+    <div class="step-body">
+      <h3>Foundation & Auth (Week 1–2)</h3>
+      <p>Set up monorepo, configure Better Auth, MongoDB connection, and base Express app with all middleware.</p>
+      <ul>
+        <li>pnpm workspace + Turborepo setup</li>
+        <li>MongoDB Atlas + Mongoose models (User, Session)</li>
+        <li>Better Auth integration with session cookies</li>
+        <li>Helmet, CORS, express-mongo-sanitize, Zod validation middleware</li>
+        <li>Signup / login / logout / /auth/me endpoints</li>
+        <li>Next.js App Router scaffold + auth pages</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num" style="background:rgba(34,211,160,0.1);color:var(--green)">2</div>
+    <div class="step-body">
+      <h3>Dual-Mode Posting Core (Week 3–4)</h3>
+      <p>Implement the most critical feature: identity vs anonymous post creation with privacy separation.</p>
+      <ul>
+        <li>Post model + AnonPostLink model</li>
+        <li>identity.service.ts with AES-256-GCM encryption</li>
+        <li>POST /posts and POST /posts/anonymous routes</li>
+        <li>sanitizePostForPublic() enforced on all responses</li>
+        <li>Duplicate detection via contentHash</li>
+        <li>Frontend PostComposer with mode toggle</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num" style="background:rgba(34,211,238,0.1);color:var(--cyan)">3</div>
+    <div class="step-body">
+      <h3>Feed, Profiles & Engagement (Week 5–6)</h3>
+      <p>Build the feed system, profile pages, and engagement features (likes, comments).</p>
+      <ul>
+        <li>GET /feed with mode filter + cursor pagination</li>
+        <li>Profile page (identity posts only) — enforce at query level</li>
+        <li>Comments + threaded replies (Comment model)</li>
+        <li>Like toggle with atomic $inc counter</li>
+        <li>Feed UI, PostCard, AnonBadge components</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num" style="background:rgba(251,191,36,0.1);color:var(--amber)">4</div>
+    <div class="step-body">
+      <h3>Moderation & Audit System (Week 7–8)</h3>
+      <p>Report queue, admin dashboard, and the immutable audit trail for identity lookups.</p>
+      <ul>
+        <li>Report model + POST /posts/:id/report</li>
+        <li>audit.service.ts with HMAC-signed append-only logs</li>
+        <li>RBAC middleware (requireRole)</li>
+        <li>Admin identity lookup endpoint (with mandatory audit log)</li>
+        <li>Moderation dashboard in Next.js (admin role only)</li>
+        <li>POST /moderation/users/:id/ban + content removal</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num" style="background:rgba(248,113,113,0.1);color:var(--red)">5</div>
+    <div class="step-body">
+      <h3>Anti-Abuse & Hardening (Week 9–10)</h3>
+      <p>Rate limiting, bot detection, spam filters, and security hardening for production readiness.</p>
+      <ul>
+        <li>Redis rate limiting (global + per-user + anon-specific)</li>
+        <li>Account age gate for anonymous posting (24hr minimum)</li>
+        <li>Posting velocity scoring (abuseScore field)</li>
+        <li>Levenshtein similarity check on recent posts</li>
+        <li>Account takeover detection (geo/device anomaly)</li>
+        <li>Penetration testing + dependency audit (npm audit)</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-num" style="background:rgba(167,139,250,0.1);color:var(--accent2)">6</div>
+    <div class="step-body">
+      <h3>Production Deployment (Week 11–12)</h3>
+      <p>CI/CD pipeline, monitoring, encryption key management, and production infrastructure.</p>
+      <ul>
+        <li>Environment-specific configs + secret management (Doppler / AWS Secrets Manager)</li>
+        <li>Docker + docker-compose for local, K8s or Render/Fly for production</li>
+        <li>Sentry error monitoring + structured logging (Pino)</li>
+        <li>Encryption key rotation procedure documented</li>
+        <li>Load testing (k6) for feed and post endpoints</li>
+        <li>MongoDB indexes review + query explain() audit</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card" style="border-color:rgba(34,211,160,0.2);margin-top:8px">
+    <div class="card-title"><span class="dot" style="background:var(--green)"></span>Environment Variables Required</div>
+    <pre><span class="cm"># .env.example</span>
+<span class="prop">MONGODB_URI</span>=mongodb+srv://...
+<span class="prop">REDIS_URL</span>=redis://...
+<span class="prop">BETTER_AUTH_SECRET</span>=<span class="str">[64 random bytes hex]</span>
+<span class="prop">IDENTITY_ENC_KEY</span>=<span class="str">[32 bytes hex — AES-256 key]</span>
+<span class="prop">IDENTITY_HMAC_KEY</span>=<span class="str">[32 bytes hex]</span>
+<span class="prop">AUDIT_HMAC_KEY</span>=<span class="str">[32 bytes hex]</span>
+<span class="prop">S3_BUCKET</span>=dualsphere-media
+<span class="prop">S3_REGION</span>=us-east-1
+<span class="prop">NEXT_PUBLIC_API_URL</span>=https://api.dualsphere.app</pre>
+  </div>
+</section>
+
+</div><!-- /container -->
+
+<script>
+function show(section) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(section).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function showCol(name) {
+  document.querySelectorAll('.collection-display').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.col-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('col-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function filterRoutes(group) {
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.querySelectorAll('.route-item').forEach(item => {
+    if (group === 'all' || item.dataset.group === group) {
+      item.style.display = 'flex';
+    } else {
+      item.style.display = 'none';
+    }
+  });
+}
+
+function showCode(panel) {
+  document.querySelectorAll('.code-panel').forEach(p => p.style.display = 'none');
+  document.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+  document.getElementById('code-' + panel).style.display = 'block';
+  event.target.classList.add('active');
+}
+</script>
+</body>
+</html>
